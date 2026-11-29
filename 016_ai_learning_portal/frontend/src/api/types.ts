@@ -78,10 +78,23 @@ export interface Exercise {
   test_code: string
   passed: boolean
   last_answer: string | null
+  // 自由記述のみ: 文字数の上限・合格点・前回の採点結果・本日の残り回数(管理者は null)・模範解答(合格後のみ)
+  max_chars?: number
+  pass_score?: number
+  last_score?: number | null
+  last_feedback?: EssayFeedback | null
+  remaining_today?: number | null
+  model_answer?: string | null
 }
 
-/** 回答形式(表形式は、行ごとに共通の選択肢から1つ選ぶ) */
-export type AnswerFormat = 'code' | 'choice' | 'numeric' | 'matrix'
+/** 回答形式(表形式は、行ごとに共通の選択肢から1つ選ぶ。自由記述は AI が採点する) */
+export type AnswerFormat = 'code' | 'choice' | 'numeric' | 'matrix' | 'essay'
+
+/** 自由記述の採点結果(観点ごとの得点・コメントと総評) */
+export interface EssayFeedback {
+  criteria: { criterion: string; points: number; max: number; level: 'full' | 'half' | 'none'; comment: string }[]
+  overall: string
+}
 
 export interface Cell {
   id: number
@@ -127,6 +140,13 @@ export interface SubmitResult {
   message: string
   unit_completed: boolean
   unit_newly_completed: boolean
+  // 自由記述のみ(graded は、採点して記録したなら true。回数の上限・AI の失敗などで記録しなかった場合は false)
+  graded?: boolean
+  score?: number | null
+  pass_score?: number | null
+  feedback?: EssayFeedback | null
+  remaining_today?: number | null
+  model_answer?: string | null
 }
 
 // ---------- 小テスト ----------

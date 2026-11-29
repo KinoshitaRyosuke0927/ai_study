@@ -7,6 +7,7 @@ export const FORMAT_LABEL: Record<AnswerFormat, string> = {
   choice: '選択式',
   numeric: '数値入力',
   matrix: '表形式の選択',
+  essay: '自由記述(AI 採点)',
 }
 
 // この文字数を超える選択肢があれば、選択肢を1列に並べる

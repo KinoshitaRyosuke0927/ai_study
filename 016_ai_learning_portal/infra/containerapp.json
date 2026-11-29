@@ -83,6 +83,10 @@
       "type": "string",
       "defaultValue": "gpt-6-luna"
     },
+    "aiModelGrading": {
+      "type": "string",
+      "defaultValue": "gpt-6-luna"
+    },
     "dbIdleStopMinutes": {
       "type": "int",
       "defaultValue": 60
@@ -199,6 +203,10 @@
       {
         "name": "AI_MODEL_DRAFT",
         "value": "[parameters('aiModelDraft')]"
+      },
+      {
+        "name": "AI_MODEL_GRADING",
+        "value": "[parameters('aiModelGrading')]"
       },
       {
         "name": "DB_AUTOSTART_ENABLED",

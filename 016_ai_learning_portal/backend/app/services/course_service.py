@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.common.constants import CellType, CourseStatus, Grading, ProblemKind
+from app.common.constants import AnswerFormat, CellType, CourseStatus, Grading, ProblemKind
 from app.models import (
     Cell,
     Course,
@@ -35,6 +35,7 @@ from app.schemas import (
     UnitNavOut,
     UnitSummaryOut,
 )
+from app.services.essay_limit import remaining_today
 
 
 class NotFoundError(Exception):
@@ -357,6 +358,7 @@ def get_unit(session: Session, user: User, unit_id: int) -> UnitDetailOut:
     # 正解済みの演習と、演習ごとの最後の提出を取得
     passed_ids: set[int] = set()
     last_answers: dict[int, str] = {}
+    last_subs: dict[int, Submission] = {}
     if problem_ids:
         # 提出を古い順に読み、最後の回答で上書きしていく
         for sub in session.scalars(
@@ -365,6 +367,7 @@ def get_unit(session: Session, user: User, unit_id: int) -> UnitDetailOut:
             .order_by(Submission.id)
         ):
             last_answers[sub.problem_id] = sub.answer
+            last_subs[sub.problem_id] = sub
             if sub.passed:
                 passed_ids.add(sub.problem_id)
     # セルを出力形式に変換
@@ -389,6 +392,15 @@ def get_unit(session: Session, user: User, unit_id: int) -> UnitDetailOut:
                 passed=p.id in passed_ids,
                 last_answer=last_answers.get(p.id),
             )
+            # 自由記述: 文字数の上限・合格点・前回の採点結果・本日の残り回数・模範解答(合格後のみ)を添える
+            if p.answer_format == AnswerFormat.ESSAY:
+                last = last_subs.get(p.id)
+                exercise.max_chars = p.max_chars
+                exercise.pass_score = p.pass_score
+                exercise.last_score = last.score if last else None
+                exercise.last_feedback = last.feedback if last else None
+                exercise.remaining_today = remaining_today(session, user, p.id)
+                exercise.model_answer = p.explanation if p.id in passed_ids else None
         cells.append(CellOut(id=cell.id, cell_type=cell.cell_type, source=cell.source, exercise=exercise))
     # 目次(講座内の単元一覧)を組み立てる
     nav = [

@@ -153,6 +153,10 @@ class Problem(TimestampMixin, Base):
     related_unit_id: Mapped[int | None] = mapped_column(
         ForeignKey("units.id", ondelete="SET NULL"), nullable=True
     )
+    # 自由記述: 採点観点([{"points": 配点, "criterion": 観点}])・合格点・回答の文字数の上限
+    rubric: Mapped[list] = mapped_column(JSON, default=list)
+    pass_score: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    max_chars: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     ai_model_answer: Mapped[str] = mapped_column(LongText, default="")  # AI の模範解答(非公開)
     author_answer: Mapped[str] = mapped_column(LongText, default="")  # 作成者の解答
     verify_status: Mapped[str] = mapped_column(String(16), default=VerifyStatus.TODO)
@@ -252,6 +256,9 @@ class Submission(Base):
     answer: Mapped[str] = mapped_column(LongText, default="")  # コードまたは回答値
     output: Mapped[str] = mapped_column(LongText, default="")  # 実行時の出力
     passed: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 自由記述の採点結果(合計点と、観点ごとの得点・コメント・総評)。自由記述以外は NULL
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    feedback: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     content_version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 

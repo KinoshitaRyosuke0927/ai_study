@@ -47,6 +47,10 @@ export interface ProblemIn {
   related_unit_id: number | null
   ai_model_answer: string
   author_answer: string
+  // 自由記述(表示のみ。編集は講座ノートブックで行う)
+  rubric?: { points: number; criterion: string }[]
+  pass_score?: number
+  max_chars?: number
 }
 
 export interface Problem extends ProblemIn {

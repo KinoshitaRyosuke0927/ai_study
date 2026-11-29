@@ -1,0 +1,11 @@
+item,value
+nuclear_hydro_geo,478
+thermal,83
+biomass,60
+solar,890
+wind,48
+other,31
+pumping,-136
+battery,0
+interconnector,-175
+curtailment,-591

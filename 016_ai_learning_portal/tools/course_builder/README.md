@@ -66,6 +66,21 @@ backend/.venv/Scripts/python.exe tools/course_builder/validate_course.py content
 cd backend && .venv/Scripts/python.exe -m app.cli import-course ../content/stats2-descriptive --author admin --replace
 ```
 
+自由記述(AI 採点)の採点観点・合格点は、回答例を採点させて調整します。**Azure OpenAI のモデルを呼び出す**ため、
+回数(回答例の数 × `--repeat`)を確かめてから実行します。回答例は原稿フォルダの `essay_samples.json` に、問題のタイトルごとに書きます。
+
+```bash
+backend/.venv/Scripts/python.exe tools/course_builder/calibrate_essay.py content/<講座> tools/course_builder/sources/<講座>/essay_samples.json --repeat 3
+```
+
+ローカルで確認できた講座を本番(Azure)に追加するときは、`tools/import_course_azure.py` を使います
+(手順は [docs/azure_deploy.md](../../docs/azure_deploy.md) の「講座の追加(本番環境)」)。
+
+```bash
+backend/.venv/Scripts/python.exe tools/import_course_azure.py content/<講座> --dry-run   # 本番で確認だけ(保存しない)
+backend/.venv/Scripts/python.exe tools/import_course_azure.py content/<講座>             # 本番に下書きとして取り込む
+```
+
 ## 作るときの方針(手本講座で決めたこと)
 
 - 統計検定対策の講座で身につけたいのは **概念の理解と手計算の力**。解説は図・表・文章で説明し、Python のコードは載せない。

@@ -2578,3 +2578,146 @@ a.unit-row-quiz:hover {
   padding: 10px 16px;
   font-weight: 400;
 }
+
+/* ---------- 自由記述の演習(AI 採点) ---------- */
+.exercise-essay .exercise-actions {
+  padding-left: 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.exercise-essay .exercise-hint,
+.exercise-essay .verdict {
+  margin-left: 0;
+}
+.essay-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.8;
+  resize: vertical;
+}
+.essay-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.essay-count {
+  margin-top: 4px;
+  text-align: right;
+  color: var(--faint);
+  font-size: 13px;
+}
+.essay-count-over {
+  color: var(--warm-ink);
+  font-weight: 500;
+}
+.essay-remaining {
+  font-size: 14px;
+}
+.essay-wait {
+  font-size: 14px;
+}
+.essay-result {
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  font-size: 15px;
+  line-height: 1.8;
+}
+.essay-result-pass {
+  border: 1.5px solid var(--accent);
+  background: var(--accent-soft);
+}
+.essay-result-fail {
+  border: 1.5px solid var(--warm);
+  background: var(--warm-soft);
+}
+.essay-score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.essay-result-pass .essay-score b {
+  color: var(--accent-ink);
+}
+.essay-result-fail .essay-score b {
+  color: var(--warm-ink);
+}
+.essay-score-num {
+  font-size: 18px;
+  font-weight: 500;
+}
+.essay-criteria {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  font-size: 14px;
+}
+.essay-criteria th,
+.essay-criteria td {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.essay-criteria th {
+  background: var(--surface-sunk);
+  font-weight: 500;
+}
+.essay-criteria .essay-points {
+  width: 5.5em;
+  white-space: nowrap;
+  text-align: center;
+}
+.essay-level-none .essay-points {
+  color: var(--warm-ink);
+}
+.essay-overall {
+  margin-top: 12px;
+}
+.essay-overall p {
+  margin: 4px 0 0;
+}
+.essay-model {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.essay-model summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+/* 講座エディタでの自由記述の表示 */
+.essay-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+}
+.essay-view-note {
+  margin: 0;
+  font-size: 13px;
+}
+.essay-view-row {
+  display: grid;
+  grid-template-columns: 9em 1fr;
+  gap: 12px;
+  font-size: 14px;
+}
+.essay-view-row ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+@media (max-width: 640px) {
+  .essay-view-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

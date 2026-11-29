@@ -160,6 +160,9 @@ def _problem_out(p: Problem) -> ProblemOut:
         expected_output=p.expected_output,
         verify_status=p.verify_status,
         content_version=p.content_version,
+        rubric=list(p.rubric or []),
+        pass_score=p.pass_score or 0,
+        max_chars=p.max_chars or 0,
     )
 
 
@@ -441,6 +444,11 @@ def _apply_problem(problem: Problem, data: ProblemIn, is_new: bool) -> None:
     - is_new: bool,                     新規作成なら True
 
     """
+    # 自由記述の問題は講座ノートブックで編集する(エディタでは表示のみ)ため、既存の問題は変更しない
+    if not is_new and problem.answer_format == AnswerFormat.ESSAY:
+        return
+    if data.answer_format == AnswerFormat.ESSAY:
+        raise AdminInputError("自由記述の問題は、講座ノートブックで作成してください(エディタでは作成・変更できません)")
     # 回答形式・採点方式の確認
     if data.answer_format not in AnswerFormat.ALL:
         raise AdminInputError("回答形式の指定が正しくありません")

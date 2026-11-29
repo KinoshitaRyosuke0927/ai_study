@@ -65,6 +65,10 @@ class ProblemIn(BaseModel):
     related_unit_id: int | None = None
     ai_model_answer: str = ""
     author_answer: str = ""
+    # 自由記述(表示のみ。編集はノートブックで行うため、保存時には使わない)
+    rubric: list[dict] = []
+    pass_score: int = 0
+    max_chars: int = 0
 
 
 class ProblemOut(ProblemIn):

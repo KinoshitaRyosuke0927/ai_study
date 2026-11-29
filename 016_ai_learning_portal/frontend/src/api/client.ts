@@ -100,6 +100,9 @@ export const api = {
   // 選択式・数値入力・表形式の演習(表形式の回答は行ごとの選択を並べた JSON 配列の文字列)
   submitAnswer: (problemId: number, answer: string) =>
     request<SubmitResult>('POST', `/api/problems/${problemId}/submit-answer`, { answer }),
+  /** 自由記述の回答を提出して AI で採点する(採点に数十秒かかることがある) */
+  submitEssay: (problemId: number, answer: string) =>
+    request<SubmitResult>('POST', `/api/problems/${problemId}/submit-essay`, { answer }),
   quiz: (slug: string) => request<Quiz>('GET', `/api/courses/${encodeURIComponent(slug)}/quiz`),
   submitQuiz: (slug: string, answers: QuizAnswer[]) =>
     request<QuizResult>('POST', `/api/courses/${encodeURIComponent(slug)}/quiz/attempts`, { answers }),

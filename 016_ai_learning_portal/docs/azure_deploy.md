@@ -289,6 +289,65 @@ az containerapp logs show -g $RG -n ca-ai-learning-portal --follow
 - **DB の手動操作**:`az mysql flexible-server start|stop|show -g $RG -n $MYSQL --query state`。
 - **ユーザ管理**:管理者でログインし「管理 › メンバー管理」から行います(コンテナ内で CLI を使う必要はありません)。
 
+## 講座の追加(本番環境)
+
+講座はローカルで講座フォルダ(`content/<講座>/`)として作成・確認し、確認できた講座だけを本番に取り込みます。
+取り込みには `tools/import_course_azure.py` を使います。ローカルの `import-course` と同じ取り込み処理を、接続先を本番に向けて実行します。
+**取り込むのは指定した講座だけ**で、ほかの講座や受講記録には触れません。
+
+### 流れ
+
+1. **ローカルで作成・確認する**:講座フォルダを作り(`tools/course_builder/README.md`)、ローカル DB に取り込んで画面で確認する。
+
+   ```bash
+   cd backend && .venv/Scripts/python.exe -m app.cli import-course ../content/<講座> --author admin --replace
+   ```
+
+2. **本番で確認だけする**(`--dry-run`):本番の DB に向けて取り込み処理を最後まで行い、最後に取り消す(保存しない・画像も送らない)。
+   書き方の誤り、前提講座が本番に無い、同じ識別名の講座が本番にある、などをここで見つけられる。
+
+   ```bash
+   # 016_ai_learning_portal/ で実行する(az login 済みであること)
+   backend/.venv/Scripts/python.exe tools/import_course_azure.py content/<講座> --dry-run
+   ```
+
+3. **本番に取り込む**:**下書き**として取り込まれる(`course.json` の `status` によらない)。
+
+   ```bash
+   backend/.venv/Scripts/python.exe tools/import_course_azure.py content/<講座>
+   ```
+
+4. **本番で公開する**:本番の画面(管理 › 講座管理)で内容を確認し、「公開前チェック」から公開する
+   (例題コードのブラウザでの実行チェックもここで行う)。
+
+### スクリプトが行うこと
+
+1. 講座の内容(タイトル・単元数・前提講座・公開状態・接続先)を表示し、確認を求める(`--yes` で省略)
+2. 本番の DB が停止中なら起動する(数分かかる)
+3. DB のファイアウォールに、作業 PC のグローバル IP を一時的に追加する
+4. 本番の DB と Blob Storage(講座の画像)に向けて講座を取り込む。誤りがあれば何も登録しない
+5. 追加した IP を削除する(**途中で失敗しても必ず削除する**)
+
+接続情報は `infra/.env.azure`(`MYSQL_SERVER` / `MYSQL_APP_USER` / `MYSQL_APP_PASSWORD`)と、az コマンドで取得する
+ストレージアカウントの接続文字列を使います(画面には表示しません)。
+
+### オプション
+
+| オプション | 内容 |
+|---|---|
+| `--dry-run` | 確認だけ(保存しない・画像も送らない) |
+| `--author <ログイン名>` | 作成者として記録する本番のユーザ(既定:`admin`) |
+| `--keep-status` | `course.json` の `status` のまま取り込む(既定は下書き) |
+| `--replace` | 同じ識別名の講座を置き換える。**その講座の受講記録もすべて削除される**ため、実行前にもう一度確認を求める |
+| `--yes` | 確認の入力を省略する |
+
+### 注意
+
+- **前提講座**は本番に登録済みの講座だけ指定できます(本番に無いと取り込みが止まります)。
+- 公開済みの講座を直したいときは、`--replace` で置き換えると受講記録が消えます。受講者がいる講座は、本番の講座エディタで直接直すことを検討してください。
+- 取り込んだ講座の ID はローカルと本番で異なります(講座の URL は識別名なので影響はありません)。
+- 取り込み後、DB は 60 分使われなければ自動で停止します。
+
 ## 講座の画像の保存先
 
 講座の画像(講座エディタの「画像」、講座フォルダの `images/`)は、ローカルでは `backend/var/images` に保存する
@@ -345,6 +404,24 @@ az acr delete -g $RG -n $ACR --yes
 ※ `test20251008` は他プロジェクトのリソースと共用しているため、リソースグループ自体は削除しないでください。
 
 ## デプロイの記録
+
+### 2026-11-29(実践編の講座の公開)
+
+| 項目 | 内容 |
+|---|---|
+| 講座 | `biz-curtailment-kyushu`(ビジネス分析 実践編:九州エリアの出力制御を読み解く、6単元・小テスト10問、前提講座 `biz-curtailment-basics`)を `tools/import_course_azure.py --keep-status` で公開状態のまま取り込み(本番の講座数 13)。事前に `--dry-run` で確認 |
+| アプリ | 変更なし(イメージは 2026-11-23 のまま) |
+| ファイアウォール | 取り込み中だけ作業端末の IP を追加し、終了後に削除されたことを確認 |
+
+### 2026-11-23(自由記述の AI 採点・基礎編の講座の公開)
+
+| 項目 | 内容 |
+|---|---|
+| イメージ | `acrailearningportal.azurecr.io/ai-learning-portal:20261123234133`(アプリ・ジョブとも。リビジョン `ca-ai-learning-portal--0000002`) |
+| 機能 | 自由記述の演習(AI 採点)を追加(`docs/essay_grading_design.md`)。採点のモデルは `AI_MODEL_GRADING`(パラメータ `aiModelGrading`、既定 `gpt-6-luna`) |
+| マイグレーション | `c3d8e1f5a920`(problems に rubric・pass_score・max_chars、submissions に score・feedback を追加)。デプロイ後のコンテナ起動時に適用済みであることを、作業端末から `alembic current` で確認(一時的にファイアウォールへ作業端末の IP を追加し、確認後に削除) |
+| 講座 | `biz-curtailment-basics`(ビジネス分析 基礎編:再エネの出力制御を減らす)を `tools/import_course_azure.py --keep-status` で公開状態のまま取り込み(本番の講座数 12) |
+| 注意 | アプリの URL は作業端末から 403(アクセス制限)になるため、デプロイ後の起動は確認できない。DB が停止ジョブで止まった状態で最初のアクセスがあると、起動時のマイグレーションがスキップされるため、マイグレーションを含む更新では適用を確認すること |
 
 ### 2026-10-30(本リリース)
 

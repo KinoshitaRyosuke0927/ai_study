@@ -106,9 +106,13 @@ def set_ai_client(client: AIClient | None) -> None:
     _override = client
 
 
-def get_ai_client() -> AIClient:
+def get_ai_client(timeout: int | None = None) -> AIClient:
     """
     使用する AI クライアントを返す
+
+    Args
+    -----------------
+    - timeout: int | None,              1回の呼び出しのタイムアウト(秒)。None なら設定の既定値
 
     Returns
     -----------------
@@ -123,7 +127,9 @@ def get_ai_client() -> AIClient:
     if not settings.ai_enabled:
         raise AIUnavailableError("AI の接続情報(AZURE_OPENAI_ENDPOINT / AZURE_OPENAI_KEY)が設定されていません")
     # 設定から Azure OpenAI クライアントを生成して返却
-    return AzureOpenAIClient(settings.azure_openai_endpoint, settings.azure_openai_key, settings.ai_timeout_seconds)
+    return AzureOpenAIClient(
+        settings.azure_openai_endpoint, settings.azure_openai_key, timeout or settings.ai_timeout_seconds
+    )
 
 
 def ai_available() -> bool:

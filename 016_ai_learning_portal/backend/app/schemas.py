@@ -99,7 +99,7 @@ class ExerciseOut(BaseModel):
     """演習セルの内容(想定出力や解答は含めない)。"""
 
     problem_id: int
-    answer_format: str  # code / choice / numeric / matrix
+    answer_format: str  # code / choice / numeric / matrix / essay
     title: str
     prompt: str
     hint: str
@@ -110,6 +110,13 @@ class ExerciseOut(BaseModel):
     test_code: str
     passed: bool
     last_answer: str | None
+    # 自由記述のみ: 文字数の上限・合格点・前回の採点結果・本日の残り回数(管理者は None)・模範解答(合格後のみ)
+    max_chars: int = 0
+    pass_score: int = 0
+    last_score: int | None = None
+    last_feedback: dict | None = None
+    remaining_today: int | None = None
+    model_answer: str | None = None
 
 
 class CellOut(BaseModel):
@@ -166,6 +173,12 @@ class AnswerSubmitRequest(BaseModel):
     answer: str = Field(max_length=20_000)  # 選択肢の文言・数値・表形式は JSON 配列の文字列
 
 
+class EssaySubmitRequest(BaseModel):
+    """自由記述の提出(文字数の上限は問題ごとに確かめる)。"""
+
+    answer: str = Field(max_length=5_000)
+
+
 class SubmitResultOut(BaseModel):
     """提出の採点結果。"""
 
@@ -173,6 +186,13 @@ class SubmitResultOut(BaseModel):
     message: str
     unit_completed: bool
     unit_newly_completed: bool
+    # 自由記述のみ: 合計点・合格点・観点ごとの得点とコメント・本日の残り回数(管理者は None)・模範解答(合格時のみ)
+    graded: bool = True  # 採点して記録したなら True(回数の上限・AI の失敗などで記録しなかった場合は False)
+    score: int | None = None
+    pass_score: int | None = None
+    feedback: dict | None = None
+    remaining_today: int | None = None
+    model_answer: str | None = None
 
 
 # ---------- 小テスト ----------

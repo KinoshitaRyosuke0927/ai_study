@@ -16,6 +16,7 @@ from app.schemas import (
     CodeSubmitRequest,
     CourseDetailOut,
     CourseSummaryOut,
+    EssaySubmitRequest,
     HomeOut,
     MyPageOut,
     QuizOut,
@@ -233,6 +234,35 @@ def submit_answer(
     # 採点して記録(見つからなければ 404)
     try:
         return submission_service.submit_answer(db, user, problem_id, req)
+    except NotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "問題が見つかりません")
+
+
+@router.post("/problems/{problem_id}/submit-essay", response_model=SubmitResultOut)
+def submit_essay(
+    problem_id: int,
+    req: EssaySubmitRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db, scope="function"),
+) -> SubmitResultOut:
+    """
+    自由記述の回答を提出して、AI で採点する
+
+    Args
+    -----------------
+    - problem_id: int,                  問題 ID
+    - req: EssaySubmitRequest,          回答
+    - user: User,                       ログイン中のユーザ
+    - db: Session,                      DB セッション
+
+    Returns
+    -----------------
+    - result: SubmitResultOut,          採点結果(記録しなかった場合は graded=False)
+
+    """
+    # 採点して記録(見つからなければ 404)
+    try:
+        return submission_service.submit_essay(db, user, problem_id, req)
     except NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "問題が見つかりません")
 

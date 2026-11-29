@@ -7,9 +7,11 @@ from sqlalchemy.orm import Session
 
 from app.common.constants import AnswerFormat, CourseStatus, Grading, ProblemKind
 from app.models import Course, Problem, Submission, UnitProgress, User
-from app.schemas import AnswerSubmitRequest, CodeSubmitRequest, QuizAnswerIn, SubmitResultOut
+from app.schemas import AnswerSubmitRequest, CodeSubmitRequest, EssaySubmitRequest, QuizAnswerIn, SubmitResultOut
 from app.services.answer_check import grade_answer
 from app.services.course_service import NotFoundError
+from app.services.essay_grading import EssayGradingError, grade_essay
+from app.services.essay_limit import remaining_today
 from app.services.grading import outputs_match
 
 
@@ -148,6 +150,93 @@ def submit_answer(
         return SubmitResultOut(passed=False, message=message, unit_completed=False, unit_newly_completed=False)
     # 提出を記録して結果を返却
     return _record(session, user, problem, req.answer, "", passed, message)
+
+
+def submit_essay(session: Session, user: User, problem_id: int, req: EssaySubmitRequest) -> SubmitResultOut:
+    """
+    自由記述の回答を AI で採点して記録する
+
+    空欄・文字数の超過・1日の回数の上限・AI の失敗の場合は記録せず(回数に数えず)、graded=False で返す。
+
+    Args
+    -----------------
+    - session: Session,                 DB セッション
+    - user: User,                       ログイン中ユーザ
+    - problem_id: int,                  問題 ID
+    - req: EssaySubmitRequest,          回答
+
+    Returns
+    -----------------
+    - result: SubmitResultOut,          採点結果
+
+    """
+    # 問題を取得(単元の演習で、自由記述のみ対象)
+    problem = _submittable_problem(session, user, problem_id)
+    if problem.kind != ProblemKind.EXERCISE or problem.answer_format != AnswerFormat.ESSAY:
+        raise NotFoundError(problem_id)
+    answer = req.answer.strip()
+    remaining = remaining_today(session, user, problem.id)
+
+    def not_graded(message: str) -> SubmitResultOut:
+        """記録せずに返す結果を作る(回数は減らない)。"""
+        return SubmitResultOut(
+            passed=False,
+            message=message,
+            unit_completed=False,
+            unit_newly_completed=False,
+            graded=False,
+            pass_score=problem.pass_score,
+            remaining_today=remaining,
+        )
+
+    # 空欄・文字数の超過は記録しない
+    if not answer:
+        return not_graded("回答を入力してください。")
+    if len(answer) > problem.max_chars:
+        return not_graded(f"回答は {problem.max_chars} 字以内で入力してください(現在 {len(answer)} 字)。")
+    # 1日の回数の上限に達していれば記録しない(管理者は上限なし)
+    if remaining is not None and remaining <= 0:
+        return not_graded("本日の提出回数の上限に達しました。明日(日本時間の0時以降)にもう一度提出してください。")
+    # AI で採点する(失敗した場合は記録せず、回数にも数えない)
+    try:
+        result = grade_essay(problem, answer)
+    except EssayGradingError:
+        return not_graded("採点できませんでした。時間をおいて、もう一度提出してください(今回の提出は回数に数えません)。")
+    # 提出を記録し、単元の完了状況を更新
+    session.add(
+        Submission(
+            user_id=user.id,
+            problem_id=problem.id,
+            answer=answer,
+            output="",
+            passed=result.passed,
+            score=result.score,
+            feedback=result.feedback,
+            content_version=problem.content_version,
+        )
+    )
+    session.flush()
+    completed, newly = False, False
+    if problem.unit_id is not None:
+        completed, newly = _update_unit_progress(session, user, problem.unit_id)
+    # 採点結果を返却(模範解答は合格したときだけ渡す)
+    message = (
+        f"合格です({result.score} 点 / 合格点 {problem.pass_score} 点)。"
+        if result.passed
+        else f"不合格です({result.score} 点 / 合格点 {problem.pass_score} 点)。観点ごとのコメントを参考に、書き直してみましょう。"
+    )
+    return SubmitResultOut(
+        passed=result.passed,
+        message=message,
+        unit_completed=completed,
+        unit_newly_completed=newly,
+        graded=True,
+        score=result.score,
+        pass_score=problem.pass_score,
+        feedback=result.feedback,
+        remaining_today=None if remaining is None else remaining - 1,
+        model_answer=problem.explanation if result.passed else None,
+    )
 
 
 def _submittable_problem(session: Session, user: User, problem_id: int) -> Problem:

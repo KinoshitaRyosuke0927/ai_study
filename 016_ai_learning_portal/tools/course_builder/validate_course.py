@@ -39,6 +39,10 @@ def main(course_dir: Path) -> None:
         for ex in exercises:
             if hasattr(ex, "grading"):
                 print(f"   - {ex.title} [code/{ex.grading}]")
+            elif ex.answer_format == "essay":
+                # 自由記述: 合格点・文字数の上限・採点観点(配点)を表示する
+                points = "+".join(str(r["points"]) for r in ex.rubric)
+                print(f"   - {ex.title} [essay] 合格点 {ex.pass_score} / {ex.max_chars}字以内 / 観点 {points}")
             else:
                 print(f"   - {ex.title} [{ex.answer_format}] 正解: {ex.correct_answer}")
     # 小テストの問題を表示

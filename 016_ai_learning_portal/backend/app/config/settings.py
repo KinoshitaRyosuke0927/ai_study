@@ -74,6 +74,11 @@ class Settings(BaseSettings):
     # 単元・小テストの下書き生成に使うモデル(デプロイ名)
     ai_model_draft: str = Field(default="gpt-6-luna", alias="AI_MODEL_DRAFT")
     ai_timeout_seconds: int = Field(default=300, alias="AI_TIMEOUT_SECONDS")
+    # 自由記述の採点に使うモデル(デプロイ名)と、1回の採点の呼び出しのタイムアウト(秒)
+    ai_model_grading: str = Field(default="gpt-6-luna", alias="AI_MODEL_GRADING")
+    ai_grading_timeout_seconds: int = Field(default=90, alias="AI_GRADING_TIMEOUT_SECONDS")
+    # 自由記述の1日(日本時間)あたりの提出回数の上限(同じ人・同じ問題。管理者は上限なし)
+    essay_daily_limit: int = Field(default=3, alias="ESSAY_DAILY_LIMIT")
     # AI が作ったコードをサーバ側で実行して検証する(Node.js + Pyodide。backend/runner で npm install が必要)
     ai_runner_enabled: bool = Field(default=True, alias="AI_RUNNER_ENABLED")
     ai_runner_node: str = Field(default="node", alias="AI_RUNNER_NODE")  # node コマンドのパス

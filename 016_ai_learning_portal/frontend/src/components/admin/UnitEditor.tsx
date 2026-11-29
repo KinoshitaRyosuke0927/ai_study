@@ -11,6 +11,7 @@ import { Markdown } from '../Markdown'
 import { OutputView } from '../OutputView'
 import { useCellRunner } from '../useCellRunner'
 import { CodeProblemEditor } from './CodeProblemEditor'
+import { EssayProblemView } from './EssayProblemView'
 import { KeyedProblemEditor } from './KeyedProblemEditor'
 import { VerifyBadge } from './VerifyBadge'
 import { verifyProblem } from './verify'
@@ -330,7 +331,10 @@ export function UnitEditor({ unit, unitCount, datasets, onSaved, onDirtyChange, 
             {c.cell_type === 'code' && (
               <ExampleCell ctx={`editor-unit-${unit.id}`} value={c.source} onChange={(v) => update(c.key, { source: v })} datasets={datasets} />
             )}
-            {c.cell_type === 'exercise' && c.problem && c.problem.answer_format !== 'code' && (
+            {c.cell_type === 'exercise' && c.problem && c.problem.answer_format === 'essay' && (
+              <EssayProblemView problem={c.problem} />
+            )}
+            {c.cell_type === 'exercise' && c.problem && c.problem.answer_format !== 'code' && c.problem.answer_format !== 'essay' && (
               <KeyedProblemEditor
                 problem={c.problem}
                 name={c.key}

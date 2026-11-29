@@ -90,6 +90,10 @@ class _ParsedQuestion:
     matrix_rows: list[str] = field(default_factory=list)
     title: str = ""
     hint: str = ""
+    # 自由記述: 採点観点・合格点・文字数の上限
+    rubric: list[dict] = field(default_factory=list)
+    pass_score: int = 0
+    max_chars: int = 0
 
 
 @dataclass
@@ -316,7 +320,11 @@ def parse_notebook(path: Path) -> _ParsedUnit:
             label = f"{path.name}: 演習{no}"
             if meta.get("type") == AnswerFormat.CODE:
                 raise NotebookFormatError(f"{label}: 単元のコード演習は「{_STARTER}」セルで書いてください")
-            question = _parse_keyed_question(meta, body, label)
+            # 自由記述は採点観点などを読む。それ以外は選択式・数値入力・表形式として読む
+            if meta.get("type") == AnswerFormat.ESSAY:
+                question = _parse_essay_question(meta, body, label)
+            else:
+                question = _parse_keyed_question(meta, body, label)
             question.title = meta.get("title", "")
             question.hint = meta.get("hint", "")
             unit.cells.append((CellType.EXERCISE, "", question))
@@ -366,12 +374,16 @@ def _parse_question_meta(source: str) -> tuple[dict[str, str], str] | None:
     match = _QUESTION_META.match(source)
     if not match:
         return None
-    # 「キー: 値」の行を読み取る
+    # 「キー: 値」の行を読み取る(自由記述の採点観点 rubric だけは複数行を改行でつないで保持する)
     meta: dict[str, str] = {}
     for line in match.group(1).split("\n"):
         if ":" in line:
             key, value = line.split(":", 1)
-            meta[key.strip().lower()] = value.strip()
+            key = key.strip().lower()
+            if key == "rubric" and key in meta:
+                meta[key] += "\n" + value.strip()
+            else:
+                meta[key] = value.strip()
     # 設定と本文を返却
     return meta, source[match.end() :].strip()
 
@@ -474,7 +486,80 @@ def _parse_keyed_question(meta: dict[str, str], body: str, label: str) -> _Parse
             matrix_rows=rows,
         )
     # それ以外の type は誤り
-    raise NotebookFormatError(f"{label} の type は choice / numeric / matrix のいずれかにしてください")
+    raise NotebookFormatError(f"{label} の type は choice / numeric / matrix / essay のいずれかにしてください")
+
+
+# 自由記述の文字数の上限(省略時の既定値と、指定できる最大値)
+ESSAY_DEFAULT_MAX_CHARS = 400
+ESSAY_MAX_CHARS_LIMIT = 2000
+# 採点観点の1行(「配点 観点」)
+_RUBRIC_LINE = re.compile(r"^(\d+)\s+(.+)$")
+
+
+def _parse_essay_question(meta: dict[str, str], body: str, label: str) -> _ParsedQuestion:
+    """
+    自由記述の問題を、設定ブロックと本文から読み取る
+
+    - rubric: 「配点 観点」の行を観点の数だけ並べる。配点の合計は 100
+    - pass_score: 合格点(1〜100)
+    - max_chars: 回答の文字数の上限(1〜2000。省略時は 400)
+    - explanation: 模範解答と解説(必須。AI の採点の参考にし、受講者には合格時に表示する)
+
+    Args
+    -----------------
+    - meta: dict[str, str],             設定ブロックの内容
+    - body: str,                        設定ブロックを除いた本文(問題文)
+    - label: str,                       エラーメッセージ用の問題の名前
+
+    Returns
+    -----------------
+    - question: _ParsedQuestion,        解析した問題
+
+    """
+    # 採点観点を「配点 観点」の行から読む
+    rubric: list[dict] = []
+    for line in [x.strip() for x in meta.get("rubric", "").split("\n") if x.strip()]:
+        m = _RUBRIC_LINE.match(line)
+        if not m:
+            raise NotebookFormatError(f"{label} の rubric は「配点 観点」の形で書いてください: {line}")
+        rubric.append({"points": int(m.group(1)), "criterion": m.group(2).strip()})
+    if not rubric:
+        raise NotebookFormatError(f"{label} には rubric(採点観点)が1行以上必要です")
+    if any(r["points"] <= 0 for r in rubric):
+        raise NotebookFormatError(f"{label} の rubric の配点は1以上にしてください")
+    total = sum(r["points"] for r in rubric)
+    if total != 100:
+        raise NotebookFormatError(f"{label} の rubric の配点の合計を 100 にしてください(現在 {total})")
+    # 合格点と文字数の上限を確かめる
+    try:
+        pass_score = int(meta.get("pass_score", ""))
+        max_chars = int(meta.get("max_chars", str(ESSAY_DEFAULT_MAX_CHARS)))
+    except ValueError:
+        raise NotebookFormatError(f"{label} の pass_score・max_chars は整数で指定してください")
+    if not 1 <= pass_score <= 100:
+        raise NotebookFormatError(f"{label} の pass_score は 1〜100 で指定してください")
+    if not 1 <= max_chars <= ESSAY_MAX_CHARS_LIMIT:
+        raise NotebookFormatError(f"{label} の max_chars は 1〜{ESSAY_MAX_CHARS_LIMIT} で指定してください")
+    # 模範解答(採点の参考)と問題文は必須
+    explanation = meta.get("explanation", "")
+    if not explanation:
+        raise NotebookFormatError(f"{label} には explanation(模範解答と解説)が必要です")
+    if not body.strip():
+        raise NotebookFormatError(f"{label} の問題文がありません")
+    # 解析結果を返却
+    return _ParsedQuestion(
+        AnswerFormat.ESSAY,
+        body.strip(),
+        [],
+        "",
+        0.0,
+        explanation,
+        None,
+        None,
+        rubric=rubric,
+        pass_score=pass_score,
+        max_chars=max_chars,
+    )
 
 
 def parse_quiz(path: Path) -> list[_ParsedQuestion]:
@@ -509,6 +594,9 @@ def parse_quiz(path: Path) -> list[_ParsedQuestion]:
         no = len(questions) + 1
         unit_position = int(meta["unit"]) if meta.get("unit") else None
         explanation = meta.get("explanation", "")
+        # 自由記述は小テストでは使えない(小テストはまとめて採点し、満点で修了になるため)
+        if qtype == AnswerFormat.ESSAY:
+            raise NotebookFormatError(f"{path.name}: 問{no} 自由記述(essay)は小テストでは使えません。単元の演習に入れてください")
         # 選択式・数値入力・表形式: 単元の演習と共通の書き方で読む
         if qtype in AnswerFormat.KEYED:
             question = _parse_keyed_question(meta, body, f"{path.name}: 問{no}")
@@ -615,6 +703,9 @@ def _keyed_problem(
         correct_answer=q.correct_answer,
         tolerance=q.tolerance,
         explanation=q.explanation,
+        rubric=q.rubric,
+        pass_score=q.pass_score,
+        max_chars=q.max_chars,
         verify_status=VerifyStatus.VERIFIED,
     )
 
