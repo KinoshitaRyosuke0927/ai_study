@@ -67,3 +67,6 @@ catboost_info/
 # 003_hearing_tool のデータ（ヒアリングの発言や個人情報を含むため Git 管理対象外）
 007_prototype/003_hearing_tool/data/
 007_prototype/003_hearing_tool/config.json
+
+# 016 講座作成の参考資料(公開資料の PDF。著作物のため Git 管理対象外)
+016_ai_learning_portal/docs/appendix/
