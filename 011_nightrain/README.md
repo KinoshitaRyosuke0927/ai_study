@@ -109,7 +109,7 @@ https://chat.jbdcl.com/...(元の投稿のURL)
 | `AZURE_OPENAI_DEPLOYMENT` | | 投稿内容の要約に使うデプロイ名 | `gpt-6-luna` |
 | `WATCH_MATTERMOST_CHANNELS` | | 監視するMattermostチャンネルの表示名(カンマ区切り) | `JBD社員全体のお知らせ, JBD全体のお知らせ, 全員/拠点などの特定のお知らせ, 社員/拠点などの特定のお知らせ, 東京本社共有` |
 | `WATCH_GROUPSESSION_FORUM_SIDS` | | 監視するGROUPSESSIONフォーラムのID(カンマ区切り) | `5, 15` |
-| `REMIND_CHANNEL` | ○ | リマインドを投稿するMattermostチャンネルの表示名(試運用中は `雑務連絡`、本運用で `AIビジネス連絡事項` に変更予定) | `雑務連絡` |
+| `REMIND_CHANNEL` | ○ | リマインドを投稿するMattermostチャンネルの表示名(2026-11-27 から本運用で `AIビジネス連絡事項`。それまでの試運用は `雑務連絡`) | `AIビジネス連絡事項` |
 | `REMIND_DM_USERNAME` | | **動作確認用**。設定すると、投稿先を `REMIND_CHANNEL` ではなくこのユーザーとのDMに差し替える。本番運用時は空にする | `r-kinoshita` |
 | `REMIND_MENTION` | | リマインド投稿の先頭に付けるメンション(未設定なら `@channel`。`none` を指定すると付けない) | `@channel` |
 | `REMINDER_THRESHOLD` | | リマインド対象とみなすスコアのしきい値(0~1) | `0.7` |

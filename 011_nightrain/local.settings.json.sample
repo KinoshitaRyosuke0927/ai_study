@@ -16,7 +16,7 @@
 
     "WATCH_MATTERMOST_CHANNELS": "JBD社員全体のお知らせ, JBD全体のお知らせ, 全員/拠点などの特定のお知らせ, 社員/拠点などの特定のお知らせ, 東京本社共有",
     "WATCH_GROUPSESSION_FORUM_SIDS": "5, 15",
-    "REMIND_CHANNEL": "雑務連絡",
+    "REMIND_CHANNEL": "AIビジネス連絡事項",
     "REMIND_DM_USERNAME": "r-kinoshita",
     "REMIND_MENTION": "@channel",
     "REMINDER_THRESHOLD": "0.7",

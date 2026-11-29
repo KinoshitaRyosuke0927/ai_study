@@ -106,11 +106,11 @@ $Settings = @{
   AZURE_OPENAI_DEPLOYMENT = "gpt-6-luna"
   WATCH_MATTERMOST_CHANNELS = "JBD社員全体のお知らせ, JBD全体のお知らせ, 全員/拠点などの特定のお知らせ, 社員/拠点などの特定のお知らせ, 東京本社共有"
   WATCH_GROUPSESSION_FORUM_SIDS = "5, 15"
-  REMIND_CHANNEL = "雑務連絡"
+  REMIND_CHANNEL = "AIビジネス連絡事項"
   REMIND_DM_USERNAME = "r-kinoshita"
   REMINDER_THRESHOLD = "0.7"
   COMPANY_HOLIDAYS = "12-29,12-30,12-31,01-02,01-03,01-04"   # 会社独自の休日(毎年同じ。特定年だけの休日はなし)
-  # FOLLOWUP_DM_USERNAME = "r-kinoshita"   # 再リマインドをDMで確認したい場合だけ設定する(2026-11-18 からは未設定=雑務連絡のスレッドに返信)
+  # FOLLOWUP_DM_USERNAME = "r-kinoshita"   # 再リマインドをDMで確認したい場合だけ設定する(本番は未設定=投稿先チャンネルのスレッドに返信)
 }
 $Json = Join-Path $env:TEMP "nightrain-settings.json"
 # チャンネル名に日本語を含むため、BOMなしUTF-8で書き出す(Windows PowerShell 5.1の Out-File はBOM付きになる)
